@@ -1,11 +1,10 @@
 return {
     {
         "folke/noice.nvim",
+        enabled = false, -- 原生 ui2 接管消息和命令行，避免重复呈现
         event = "VeryLazy",
         dependencies = {
             "MunifTanjim/nui.nvim",
-            -- 通知后端交给 snacks.notifier：noice 的 notify 视图里 snacks 后端优先级
-            -- 在 nvim-notify 之前，启用了就自动走它，所以这里不再依赖 nvim-notify
         },
         opts = {
             cmdline = {

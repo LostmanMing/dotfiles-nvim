@@ -43,6 +43,31 @@ return {
                 ensure_installed = servers,
             })
 
+            -- ui2 呈现原生 progress 消息，LSP 通知需要转换为该消息类型。
+            vim.api.nvim_create_autocmd("LspProgress", {
+                group = vim.api.nvim_create_augroup("LspProgressMessages", { clear = true }),
+                callback = function(args)
+                    local value = args.data.params.value
+                    if type(value) ~= "table" or not value.kind then return end
+                    local client = vim.lsp.get_client_by_id(args.data.client_id)
+                    if not client then return end
+                    local message = value.title or client.name
+                    if value.message then
+                        message = message .. ": " .. value.message
+                    elseif value.kind == "end" then
+                        message = message .. ": 完成"
+                    end
+                    vim.api.nvim_echo({ { message } }, false, {
+                        kind = "progress",
+                        id = ("lsp_%d_%s"):format(client.id, tostring(args.data.params.token)),
+                        title = client.name,
+                        source = client.name,
+                        status = value.kind == "end" and "success" or "running",
+                        percent = value.percentage,
+                    })
+                end,
+            })
+
             -- ─── LSP 按键（gr 系列对齐 archibate）───
             -- gd 保持原来的 Telescope 定义跳转；gD 按当前窗口形状智能分屏查看定义。
             -- 其它多结果跳转仍走 Telescope（带预览列表），与 grr 引用界面一致。

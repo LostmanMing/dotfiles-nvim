@@ -6,7 +6,7 @@ Part of [LostmanMing/dotfiles](https://github.com/LostmanMing/dotfiles).
 
 ## Requirements
 
-- Neovim >= 0.12（`vim.ui.clipboard.osc52`、`winborder`、`vim.lsp.document_color`、treesitter main 分支都要）
+- Neovim >= 0.13（原生多光标、`CmdAtom` 自动保存、Treesitter 选区与 ui2 消息界面）
 - Git
 - A [Nerd Font](https://www.nerdfonts.com/) (for icons)
 - [tree-sitter-cli](https://github.com/tree-sitter/tree-sitter) (for building parsers)
@@ -132,8 +132,9 @@ nvim/
 | [trouble.nvim](https://github.com/folke/trouble.nvim) | 诊断列表面板 | `<leader>xx` |
 | [toggleterm.nvim](https://github.com/akinsho/toggleterm.nvim) | 内嵌终端，多方向多实例 | `<leader>tt/tf/th/tv` |
 | [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator) | nvim ↔ tmux 面板无缝导航 | `Ctrl+hjkl` |
-| [noice.nvim](https://github.com/folke/noice.nvim) | 命令行居中浮窗 + 通知美化（后端用 snacks.notifier） | `<leader>N*` |
-| [snacks.nvim](https://github.com/folke/snacks.nvim) | 启动页（EVA 初号机图案）、缩进线、通知、大文件降级、引用高亮、statuscolumn（git 标记移到行号右侧） | `]]/[[`, `<leader>ci` |
+| Neovim ui2 | 原生底部命令行、消息历史与长消息 pager；LSP 进度转为原生 progress 消息 | `<leader>N*` |
+| [noice.nvim](https://github.com/folke/noice.nvim) | 已停用，保留 spec 供 ui2 试用回退 | — |
+| [snacks.nvim](https://github.com/folke/snacks.nvim) | 启动页（EVA 初号机图案）、缩进线、大文件降级、引用高亮、statuscolumn（git 标记移到行号右侧）；notifier 已停用 | `]]/[[`, `<leader>ci` |
 | [todo-comments.nvim](https://github.com/folke/todo-comments.nvim) | TODO/FIX/HACK 等注释关键词高亮与检索 | `]t/[t`, `<leader>xt/ft` |
 | [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) | Markdown 在编辑器内渲染（标题/表格/复选框） | `<leader>mt` |
 | [smear-cursor.nvim](https://github.com/sphamba/smear-cursor.nvim) | 光标移动拖影动画 | - |
@@ -150,12 +151,24 @@ nvim/
 | `jj` | 退出插入模式 |
 | `q` | 智能关闭（浮窗 → split → tab → buffer → 全部退出） |
 | `<Esc>` | 清除搜索高亮 |
+| `<C-z>` | 所有模式禁用挂起，保留给 tmux 前缀 |
 
 ### 自动保存与外部修改
 
-`lua/config/options.lua` 直接在离开 buffer、失去焦点、退出插入模式或触发 `TextChanged` 时执行普通文件保存。未命名、URI、目录、只读、终端、Neo-tree、Diffview 等特殊 buffer 不会自动写盘。
+`lua/config/options.lua` 在离开 buffer、失去焦点、原子用户操作 `CmdAtom` 结束或触发 `TextChanged` 时保存普通文件。`CmdAtom` 等待多光标聚合修改完成，避免 InsertLeave 写盘切出额外撤销步；`TextChanged` 继续覆盖异步 LSP/API 修改。未命名、URI、目录、只读、终端、Neo-tree、Diffview 等特殊 buffer 不会自动写盘。
 
-它也在 `FocusGained`、`BufEnter` 与 CursorHold 时检查外部修改：未修改 buffer 自动重载；本地已有未保存修改时使用 Neovim 原生确认流程选择保留或重载。
+`autoread` 使用 Neovim 0.13 原生文件监听，不再注册 AutoReload/checktime 轮询；未修改 buffer 自动重载，本地已有未保存修改时仍使用原生确认流程选择保留或重载。
+
+### 原生多光标
+
+| Key | Action |
+|-----|--------|
+| `Q` / Visual `Q` | 添加光标 / 为选区各行添加光标 |
+| `zq{motion}` | 按 motion 批量添加光标 |
+| `gQ` | 恢复上一组光标 |
+| `]C` / `[C` | 跳转到下一 / 上一光标 |
+| `<leader>um` | 清除多光标；Ctrl-L 继续用于窗口/tmux 导航 |
+| `<leader>uf` | 切换跟随模式；`q` 继续用于智能关闭 |
 
 ### 撤销树
 
@@ -297,15 +310,25 @@ nvim/
 | `<leader>j` | 给下方各行首打标签，按标签跳到某行 |
 | `<leader>k` | 给上方各行首打标签，按标签跳到某行 |
 
-### 通知 / 消息 (Noice)
+### 通知 / 消息（ui2 试用）
+
+编辑器消息、通知与命令行统一由原生 `vim._core.ui2` 呈现，Snacks notifier 已停用。`vim.notify` 保留标题前缀、警告/错误高亮及 `id`/`replace` 更新当前消息；默认每次调用进入原生历史，`history=false` 可不记历史，fast-event 回调会调度到主循环。Snacks 内部通知也沿用该入口。
+
+底部命令行按需显示；长消息显示 `[+x]`，用 `g<` 或命令后 Enter 打开 pager，pager 内 `q` 关闭。模块仍为 experimental，Blink、Snacks Input/Picker 保持不变。
 
 | Key | Action |
 |-----|--------|
-| `<leader>Nl` | 重新显示最后一条消息 |
-| `<leader>Nh` | 打开消息历史 |
-| `<leader>Nd` | 清掉当前所有通知 |
+| `<leader>Nl` | 在原生 pager 显示最近一条消息或通知 |
+| `<leader>Nh` | 打开原生消息与通知历史 |
+| `<leader>Nd` | 清除当前消息与通知，保留历史 |
+
+LSP begin/report/end 通知按 client/token 更新原生 progress 消息，不额外引入进度插件。自动保存继续静默；手动 write 等原生消息不再经过 Noice 的按内容过滤。
+
+回退 ui2 试用时，停用 `options.lua` 的 ui2 启用块与 `lsp.lua` 的进度桥接，并恢复 `noice.lua` 的 enabled；不要同时让两套 UI 接管消息。
 
 ### Treesitter 文本对象 & 跳转
+
+普通代码中 Enter 启动原生节点选区，可视态 Enter 向 parent 扩展、Backspace 向 child 收缩；quickfix、cmdwin 和 ui2 消息分页的 Enter 保留原生行为。
 
 | Key | Action |
 |-----|--------|

@@ -81,10 +81,20 @@ end, { desc = "关闭当前 tab（先写盘本 tab 的改动）" })
 vim.keymap.set("n", "gq", "q", { desc = "开始宏录制" })
 vim.keymap.set("x", "q", "<Esc>", { desc = "退出 visual 模式" })
 
+-- Ctrl-L 保留窗口导航，清除多光标直接使用原生 namespace。
+vim.keymap.set("n", "<leader>um", function()
+    vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace("nvim.multicursor"), 0, -1)
+end, { desc = "清除多光标" })
+vim.keymap.set("n", "<leader>uf", "q=", { desc = "切换多光标跟随" })
+
 -- ==========================================
 -- 清除搜索高亮：Esc
 -- ==========================================
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "清除搜索高亮" })
+
+-- Ctrl-Z 留给 tmux，不触发 Neovim 或内嵌终端的挂起。
+vim.keymap.set({ "n", "i", "x", "s", "o", "c", "t" }, "<C-z>", "<Nop>",
+    { desc = "禁用 Ctrl-Z 挂起" })
 
 -- ==========================================
 -- F1 禁用（避免误触打开 help）
@@ -124,3 +134,10 @@ vim.keymap.set("n", "<leader>ut", function() require("config.undotree").toggle()
 -- ==========================================
 vim.keymap.set("n", "<leader>T", function() require("config.theme").pick() end,
     { desc = "主题切换（实时预览）" })
+
+-- 编辑器消息与通知共用原生 pager。
+vim.keymap.set("n", "<leader>Nl", "<cmd>1messages<CR>", { desc = "最近一条消息" })
+vim.keymap.set("n", "<leader>Nh", "<cmd>messages<CR>", { desc = "消息历史" })
+vim.keymap.set("n", "<leader>Nd", function()
+    require("vim._core.ui2.messages").msg_clear()
+end, { desc = "清除当前消息和通知" })

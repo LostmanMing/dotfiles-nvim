@@ -8,6 +8,7 @@ return {
                 { "<leader>f", group = "find" },
                 { "<leader>g", group = "git" },
                 { "<leader>t", group = "terminal" },
+                { "<leader>u", group = "utilities" },
                 { "<leader>x", group = "diagnostics" },
                 { "<leader>c", group = "code" },
                 { "<leader>d", group = "debug" },

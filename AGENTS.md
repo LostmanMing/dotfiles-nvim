@@ -16,7 +16,7 @@
 
 | 软件 | 用途 | 备注 |
 |------|------|------|
-| Neovim >= 0.12 | 编辑器本身 | nvim-treesitter main 分支要求 0.12+；配置用到 `winborder`/`virtual_lines`/`vim.lsp.document_color` |
+| Neovim >= 0.13 | 编辑器本身 | 原生多光标、`CmdAtom` 自动保存、Treesitter 选区与 ui2 消息界面 |
 | Git | 插件管理 | lazy.nvim 需要 |
 | Node.js >= 18 | LSP 运行时 | jsonls, yamlls 等需要 |
 | ripgrep | Telescope **必需** | `live_grep`/`grep_string` 只用 rg；`find_files` 的命令选择也是 rg 优先（`__files.lua` 里 `rg → fd → fdfind → find`）。没装会降级到 `find`，那就完全不认 `.gitignore` |
@@ -101,7 +101,7 @@ Dashboard 不能直接成为非浮动 preview 的旧 buffer：Neo-tree 会把它
 
 Neo-tree 设置 `use_popups_for_input=false` 后，`a/r` 等文本操作走 `vim.ui.input`，由 `snacks.lua` 的 `input = {}` 接管为全局 Snacks Input；插入态单次 Esc 直接取消，避免补全内容误提交。Snacks setup 后的 adapter 只剥离精确的 `Neo-tree Popup\n` cmdheight=0 兼容前缀，避免多行标题截断；其它全局输入必须原样转发。不要改写 `add`/`rename` 映射或用 Telescope 重做输入：当前链路保留 Neo-tree 的选中路径、`/` 建目录、嵌套/brace 创建、Tab 补全、取消、重复目标错误与刷新。
 
-自动保存、reload 与外部冲突处理都在 `lua/config/options.lua`：`AutoSave` 在 BufLeave、FocusLost、InsertLeave 与 TextChanged 对普通可写文件执行 `silent lockmarks write`（成功静默；失败发固定 id 的 ERROR 通知——不得带回 `silent!`，`!` 会连真失败一起吞掉）；`AutoReload` 在 FocusGained、BufEnter、CursorHold 与 CursorHoldI 执行 checktime；`FileChangedShell` 对已修改 buffer 走原生 ask，否则 reload。不要重新引入 `config.autosave` 模块、WorkspaceEdit 包装、后台 buffer attach、磁盘签名 gate 或 force write。`q`/tab/quit 的显式 `silent write` 是保留的退出路径（q 状态机本体在 `lua/config/quit.lua`，两处 save 循环是刻意的兜底，勿合并）。
+自动保存、reload 与外部冲突处理都在 `lua/config/options.lua`：`AutoSave` 在 BufLeave、FocusLost、CmdAtom 与 TextChanged 对普通可写文件执行 `silent lockmarks write`（成功静默；失败发固定 id 的 ERROR 通知——不得带回 `silent!`，`!` 会连真失败一起吞掉）。CmdAtom 在多光标聚合操作结束后保存，避免 InsertLeave 写盘切出额外撤销步；TextChanged 继续覆盖异步 LSP/API 修改。`autoread` 使用 0.13 原生文件监听，AutoReload/checktime 轮询已移除；`FileChangedShell` 对已修改 buffer 走原生 ask，否则 reload。不要重新引入 `config.autosave` 模块、WorkspaceEdit 包装、后台 buffer attach、磁盘签名 gate 或 force write。`q`/tab/quit 的显式 `silent write` 是保留的退出路径（q 状态机本体在 `lua/config/quit.lua`，两处 save 循环是刻意的兜底，勿合并）。
 
 `nvim-file-operations` 只监听 Neo-tree event 并通知支持 `workspace.fileOperations` 的 LSP；Neo-tree 始终是唯一文件操作入口，不调用该插件当前主线的直接 `rename/create/delete` API。它必须在 `vim.lsp.enable()` 前声明 global capability，且 `auto_save=false`，继续由 `options.lua` 的 AutoSave 保存成功 workspace edit 的普通文件。LuaLS 单文件重命名会给出更新 `require` 的确认；目录/其它语言的 import 更新属于 server 能力，不能承诺。前置 workspace edit 与文件系统操作之间没有自动回滚，失败时用 undo 或 VCS 恢复。
 
@@ -117,7 +117,13 @@ Neo-tree 设置 `use_popups_for_input=false` 后，`a/r` 等文本操作走 `vim
 
 ### 补全（blink，在用）
 
-blink.cmp 在用（`lua/plugins/blink.lua`）。2026-09-19 两轮试用 nvim 0.12 内置补全后回退：0.12.5 的 autocomplete 菜单**不遵守 `pumheight`/`pummaxwidth`**（实测 10→20 行、60→~92 列），浮窗尺寸无法约束、挡代码；另有刷新依赖 isIncomplete、无 snippet/路径源等差距。完整结论与重试步骤归档在 TODO.md「内置补全」。注意系统 nvim 已统一为 0.12.5（`dpkg-divert`，旧二进制在 `/usr/bin/nvim.distrib`）——第一轮试用曾因旧 0.12.0-dev 混跑导致误判。
+blink.cmp 在用（`lua/plugins/blink.lua`），保持 1.* 与现有 Tab/C-j/C-k 键位。2026-09 两轮 0.12 内置补全试用的历史结论归档在 TODO.md；0.13 纯配置复测已遵守 10 行 × 60 列，旧尺寸观察不能直接外推，Noice 自身 PUM 视图也有尺寸设置。原生仍缺 friendly-snippets 自动源，完整现用补全链路尚未复评，不随 ui2 试用替换 Blink。当前 macOS 默认 nvim 已通过 Homebrew 升级到 0.13.0。
+
+### 原生 ui2 与多光标
+
+`options.lua` 启用 `vim._core.ui2`，`noice.lua` 的 spec 保留但 disabled，不能重复接管消息与命令行。通知通过 options.lua 的 vim.notify 适配进入 nvim_echo/ui2，保留标题前缀、警告/错误高亮及 id/replace 更新当前消息；Snacks notifier 停用，Snacks 内部通知也走同一入口。默认每次调用进入原生历史，history=false 可跳过，fast-event 回调调度到主循环。消息与通知共用原生 pager，`<leader>Nl/Nh/Nd` 在 keymaps.lua 注册，Nd 清当前消息但不删历史。`lsp.lua` 将 LspProgress begin/report/end 转成按 client/token 更新的原生 progress 消息；hover/签名帮助保持原生 Treesitter 高亮。ui2 仍为 experimental，试用回退需同时停用 ui2 与进度桥接并恢复 Noice。
+
+Ctrl-Z 在 normal/insert/visual/select/operator/cmdline/terminal 模式统一 Nop，保留给 tmux 前缀；不要恢复 Neovim 的 Ctrl-Z 挂起行为。原生 Q/gQ/zq 与 ]C/[C 不重映射；`<leader>um` 用 nvim.multicursor namespace API 清除光标，Ctrl-L 保留 tmux 导航；`<leader>uf` 非递归转发原生 q=，q 保留智能关闭。Treesitter Enter/Backspace 使用原生 child/parent 选区 API，不再维护手写节点历史；quickfix/cmdwin 与 ui2 消息分页的 Enter 必须放行。
 
 ### 剪贴板
 

@@ -1,5 +1,5 @@
 -- snacks.nvim：收编几个原本各自一个插件的小功能
--- 启用 dashboard（启动页）、input（统一输入框）、indent（缩进线）、notifier（通知）、bigfile（大文件降级）
+-- 启用 dashboard（启动页）、input（统一输入框）、indent（缩进线）、bigfile（大文件降级）
 -- 未启用 scroll（平滑滚动）：与 smear-cursor 的光标拖影抢同一手势，已选后者
 -- snacks 所有模块默认全关，opts 里出现哪个 key 才启用哪个，所以没列的模块一行代码都不跑
 
@@ -28,12 +28,7 @@ return {
                 -- 关掉动画，保持和原来 indent-blankline 一致的静态观感
                 animate = { enabled = false },
             },
-            notifier = {
-                timeout = 2500,
-                top_down = false,               -- 通知从右下往上堆
-                -- 注：原来 nvim-notify 的 stages="fade" 没有对应项，snacks 通知无动画
-                -- style 默认已是 compact，与原配置一致
-            },
+            notifier = { enabled = false }, -- vim.notify 已统一到原生 ui2 消息通道
             picker = {
                 ui_select = true,
             },

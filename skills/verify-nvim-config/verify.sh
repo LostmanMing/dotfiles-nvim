@@ -11,30 +11,38 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 fail=0
+NVIM_BIN="${NVIM_BIN:-nvim}"
+if ! command -v "$NVIM_BIN" >/dev/null 2>&1; then
+    echo "FAIL  Neovim 不存在：$NVIM_BIN"
+    exit 2
+fi
 
 # 1. 语法校验
 if [ "$#" -gt 0 ]; then
     files=("$@")
 else
-    mapfile -t files < <(find init.lua lua -name '*.lua' 2>/dev/null)
+    files=()
+    while IFS= read -r -d '' f; do
+        files+=("$f")
+    done < <(find init.lua lua -type f -name '*.lua' -print0 2>/dev/null)
 fi
 
 echo "== 语法校验 =="
 for f in "${files[@]}"; do
-    err=$(nvim --headless -u NONE -c "lua local ok,e=loadfile('$f'); if not ok then io.stderr:write(e) end" -c "qa" 2>&1)
-    if [ -n "$err" ]; then
+    if err=$(NVIM_VERIFY_FILE="$f" "$NVIM_BIN" --headless -u NONE -i NONE -n -c 'lua local ok,e=loadfile(vim.env.NVIM_VERIFY_FILE); if not ok then io.stderr:write(e); vim.cmd("cquit 1") end' -c "qa" 2>&1) && [ -z "$err" ]; then
+        echo "OK    $f"
+    else
         echo "FAIL  $f"
         echo "      $err"
         fail=1
-    else
-        echo "OK    $f"
     fi
 done
 
 # 2. 完整配置启动烟测
 echo "== 启动烟测 =="
-out=$(nvim --headless "+lua vim.defer_fn(function() print('STARTUP_OK') vim.cmd('qa!') end, 2000)" 2>&1)
-if echo "$out" | grep -q "STARTUP_OK" && ! echo "$out" | grep -qiE "error|E[0-9]+:"; then
+out=$("$NVIM_BIN" --headless -i NONE -n "+lua vim.defer_fn(function() print('STARTUP_OK') vim.cmd('qa!') end, 2000)" 2>&1)
+startup_status=$?
+if [ "$startup_status" -eq 0 ] && echo "$out" | grep -q "STARTUP_OK" && ! echo "$out" | grep -qiE "error|E[0-9]+:"; then
     echo "OK    完整配置启动无报错"
 else
     echo "FAIL  启动有问题："

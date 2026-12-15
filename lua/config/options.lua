@@ -22,17 +22,6 @@ vim.opt.belloff = "all"
 -- 文件自动刷新
 vim.opt.autoread = true            -- 外部修改文件时自动重新读取
 
--- autoread 仅在 nvim 主动 checktime 时生效，加 autocmd 在常见时机触发检查
-vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI" }, {
-    group = vim.api.nvim_create_augroup("AutoReload", { clear = true }),
-    pattern = "*",
-    callback = function()
-        if vim.fn.mode() ~= "c" and vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) ~= "" then
-            vim.cmd("checktime")
-        end
-    end,
-})
-
 -- 磁盘文件被外部修改并重载后，给用户一行提示
 local grp_filechanged = vim.api.nvim_create_augroup("FileChanged", { clear = true })
 vim.api.nvim_create_autocmd("FileChangedShellPost", {
@@ -121,9 +110,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
             cache_enabled = 0,
         }
 
-        -- 只在真正降级时提醒一次。挂 User VeryLazy 而不是就地 notify：noice 是
-        -- VeryLazy 才加载、并把 vim.notify 交给 snacks.notifier，在 VimEnter 里发太早，
-        -- 会走默认通知、被启动信息刷掉。
+        -- 等启动插件加载完成后再提醒，避免与启动信息混在一起。
         --
         -- 注意有一种问题**检测不到**：本地终端拒收 OSC 52 时复制会静默失败，
         -- nvim 这边没有任何回执可查（OSC 52 是单向写）。那种情况只能手动验证——
@@ -191,9 +178,49 @@ vim.diagnostic.config({
 vim.opt.cursorline = true          -- 高亮当前光标行
 vim.opt.showmode = false           -- 不显示 --INSERT-- 等模式提示（状态栏会显示）
 
--- 全局状态栏：分屏时只留一条底部状态栏；同时规避 noice 在 nvim 0.12-dev 下
--- cmdheight=0 打开无状态栏浮窗（如 :Lazy）时 redraw_ruler 断言崩溃的问题
+-- 全局状态栏：分屏时只留一条底部状态栏
 vim.opt.laststatus = 3
+
+-- 命令行按需显示，长消息用原生 pager；ui2 不与 Noice 同时接管消息。
+vim.opt.cmdheight = 0
+vim.opt.messagesopt:append({ "maxheight:50", "pager:<CR>", "timeout:2500" })
+local function enable_ui2()
+    require("vim._core.ui2").enable()
+end
+if #vim.api.nvim_list_uis() > 0 then
+    enable_ui2()
+else
+    vim.api.nvim_create_autocmd("UIEnter", {
+        group = vim.api.nvim_create_augroup("NativeUI", { clear = true }),
+        once = true,
+        callback = enable_ui2,
+    })
+end
+
+-- 通知走原生消息通道，标题显式写入文本，ID 用于更新当前消息。
+vim.notify = function(message, level, opts)
+    opts = opts or {}
+    local chunks = {}
+    if opts.title and opts.title ~= "" then
+        chunks[#chunks + 1] = { "[" .. opts.title .. "] ", "Title" }
+    end
+    local highlight = level == vim.log.levels.ERROR and "ErrorMsg"
+        or level == vim.log.levels.WARN and "WarningMsg" or nil
+    chunks[#chunks + 1] = { message, highlight }
+    local id = opts.id or opts.replace
+    local history = opts.history ~= false
+    local function display()
+        return vim.api.nvim_echo(chunks, history, {
+            id = id,
+            err = level == vim.log.levels.ERROR,
+        })
+    end
+    if vim.in_fast_event() then
+        vim.schedule(display)
+        return id
+    end
+    return display()
+end
 
 -- 滚动
 vim.opt.scrolloff = 8              -- 光标距离屏幕上下边缘至少 8 行时开始滚动
@@ -224,7 +251,7 @@ vim.opt.fixendofline = false       -- 保存时不自动在文件末尾补换行
 vim.opt.foldenable = false
 vim.opt.foldlevel = 99
 
--- 自动保存：尽可能缩小"已改未存"窗口，让外部 reload 安全。
+-- CmdAtom 在多光标聚合编辑结束后保存，避免 InsertLeave 写盘切出额外撤销步。
 -- 成功保持静默（silent 挡掉 "xxL, xxB" 噪音）；失败才提示——且不能带 silent!，
 -- 那个 ! 会把错误一并吞掉，磁盘满/权限问题这类真失败就变成静默丢改动。
 -- 固定 id：TextChanged 会高频触发，重复失败折叠成一条通知，不刷屏。
@@ -242,7 +269,7 @@ local function autosave()
 end
 
 vim.api.nvim_create_autocmd(
-    { "BufLeave", "FocusLost", "InsertLeave", "TextChanged" },
+    { "BufLeave", "FocusLost", "CmdAtom", "TextChanged" },
     {
         group = vim.api.nvim_create_augroup("AutoSave", { clear = true }),
         pattern = "*",
