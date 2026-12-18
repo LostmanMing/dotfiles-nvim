@@ -19,6 +19,8 @@
 | Neovim >= 0.13 | 编辑器本身 | 原生多光标、`CmdAtom` 自动保存、Treesitter 选区与 ui2 消息界面 |
 | Git | 插件管理 | lazy.nvim 需要 |
 | Node.js >= 18 | LSP 运行时 | jsonls, yamlls 等需要 |
+| ShellCheck | Bash LSP 静态检查 | `brew install shellcheck` / `apt install shellcheck` |
+| shfmt | Bash LSP 格式化 | `brew install shfmt` / `apt install shfmt` |
 | ripgrep | Telescope **必需** | `live_grep`/`grep_string` 只用 rg；`find_files` 的命令选择也是 rg 优先（`__files.lua` 里 `rg → fd → fdfind → find`）。没装会降级到 `find`，那就完全不认 `.gitignore` |
 | fd | 仅 rg 不可用时的降级备选 | **rg 在的话一次都不会被调用**，别当成提速手段。Debian/Ubuntu 包名是 `fd-find`、二进制却叫 `fdfind`，而 telescope 先查 `fd` 再查 `fdfind`，所以只会命中后一个分支 |
 | clangd | C/C++ LSP | mason 自动装插件，但 clangd 二进制需系统提供 |
@@ -148,13 +150,13 @@ Ctrl-Z 在 normal/insert/visual/select/operator/cmdline/terminal 模式统一 No
 
 ## Installation
 
-Standalone installation remains the HTTPS clone documented in `README.md`. When integrating with the root dotfiles repository, always route through `/bootstrap-dotfiles`; it validates and reuses `~/dotfiles-nvim` when possible, otherwise initializes only pinned `.config/nvim`, and refuses link collisions.
+Standalone installation remains the HTTPS clone documented in `README.md`. When integrating with the root dotfiles repository, always route through `/env-setup`; it validates and reuses `~/dotfiles-nvim` when possible, otherwise initializes only pinned `.config/nvim`, and refuses link collisions.
 
 Without a skill host:
 
 ```bash
-~/dotfiles/skills/bootstrap-dotfiles/scripts/bootstrap.sh --check
-~/dotfiles/skills/bootstrap-dotfiles/scripts/bootstrap.sh --apply
+~/dotfiles/.agents/skills/env-setup/scripts/bootstrap.sh --check
+~/dotfiles/.agents/skills/env-setup/scripts/bootstrap.sh --apply
 ```
 
 Base activation only checks `nvim --version`. Do not launch configured Neovim during this phase because `lazy-setup.lua` may bootstrap plugins; plugin, LSP, tree-sitter, and DAP setup is follow-up work.

@@ -39,13 +39,13 @@ First full launch may bootstrap lazy.nvim and install plugins. If the network is
 
 ## As Part of the Root Dotfiles
 
-Use `/bootstrap-dotfiles` after cloning the root repository. It safely prefers a valid `~/dotfiles-nvim`, otherwise initializes only the pinned `.config/nvim` submodule over HTTPS, and refuses to overwrite an existing `~/.config/nvim`.
+Use `/env-setup` after cloning the root repository. It safely prefers a valid `~/dotfiles-nvim`, otherwise initializes only the pinned `.config/nvim` submodule over HTTPS, and refuses to overwrite an existing `~/.config/nvim`.
 
 Without a skill host, run:
 
 ```bash
-~/dotfiles/skills/bootstrap-dotfiles/scripts/bootstrap.sh --check
-~/dotfiles/skills/bootstrap-dotfiles/scripts/bootstrap.sh --apply
+~/dotfiles/.agents/skills/env-setup/scripts/bootstrap.sh --check
+~/dotfiles/.agents/skills/env-setup/scripts/bootstrap.sh --apply
 ```
 
 The bootstrap checks `nvim --version` but deliberately does not start this configuration; the first full launch may bootstrap lazy.nvim, plugins, and LSP tooling.

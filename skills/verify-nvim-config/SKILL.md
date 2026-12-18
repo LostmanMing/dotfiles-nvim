@@ -16,7 +16,9 @@ NVIM_BIN="$HOME/.local/opt/nvim-0.13.0/bin/nvim" skills/verify-nvim-config/verif
 
 脚本支持 macOS 自带 Bash 3.2；`NVIM_BIN` 可选，用于验证尚未切换 PATH 的并行安装。升级前先准备隔离的配置、插件资源和 XDG data/state/cache 副本，再把对应 `XDG_*_HOME` 传给脚本；单独设一个空 data 目录会触发插件安装。脚本禁用 ShaDa 写入和 swap，但完整配置仍可能执行插件安装或自动保存。
 
-绿 = 语法和启动没问题。**但这不等于效果对**——涉及键位 / UI / 终端 / 命令的改动，必须再用真实会话看实际行为：
+绿 = 语法和启动没问题。**但这不等于效果对**。集成根 dotfiles 时，交互验收统一调用 `python3 <DOTFILES_ROOT>/.agents/skills/env-setup/scripts/verify-runtime.py nvim --config <ROOT>`，可用 `--cases` 聚焦 parsers/lsp/hover/python-dap；脚本管理资源副本、真实按键、截图与清理，禁止临时手写驱动。新增覆盖要扩展该维护脚本；独立仓库缺少此入口时报告交互验收未完成，不以烟测替代。
+
+维护脚本的交互约束：
 
 1. 用唯一 `tmux -L <socket> -f /dev/null` 创建私有会话，指定测试项目工作目录，再以同一组 XDG 环境变量启动目标二进制。不要复用或重启用户的 server。
 2. 用实际按键触发功能，检查焦点、buffer、模式和输出，而不只是内部函数返回值；文件树覆盖目录启动和开关，补全覆盖显示、选择、接受和取消。多光标核对聚合修改、单步撤销及磁盘一致性；原生选区 Enter 分别覆盖 quickfix、cmdwin 和 ui2 消息分页；重启恢复除窗口布局外，还要切 tab 验证 scope cache 与 buflisted 隔离。
