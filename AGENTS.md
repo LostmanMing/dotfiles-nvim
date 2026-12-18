@@ -123,7 +123,7 @@ blink.cmp 在用（`lua/plugins/blink.lua`），保持 1.* 与现有 Tab/C-j/C-k
 
 ### 原生 ui2 与多光标
 
-`options.lua` 启用 `vim._core.ui2`，`noice.lua` 的 spec 保留但 disabled，不能重复接管消息与命令行。通知通过 options.lua 的 vim.notify 适配进入 nvim_echo/ui2，保留标题前缀、警告/错误高亮及 id/replace 更新当前消息；Snacks notifier 停用，Snacks 内部通知也走同一入口。默认每次调用进入原生历史，history=false 可跳过，fast-event 回调调度到主循环。消息与通知共用原生 pager，`<leader>Nl/Nh/Nd` 在 keymaps.lua 注册，Nd 清当前消息但不删历史。`lsp.lua` 将 LspProgress begin/report/end 转成按 client/token 更新的原生 progress 消息；hover/签名帮助保持原生 Treesitter 高亮。ui2 仍为 experimental，试用回退需同时停用 ui2 与进度桥接并恢复 Noice。
+`options.lua` 启用 `vim._core.ui2`，`noice.lua` 的 spec 保留但 disabled，不能重复接管消息与命令行。通知通过 options.lua 的 vim.notify 适配，以 notification kind 进入 nvim_echo/ui2 的无边框右下角 msg 窗口，progress 也路由到 msg；default 保持 cmd，不改变命令行与 pager 位置。保留标题前缀、警告/错误高亮及 id/replace 更新当前消息；Snacks notifier 停用，Snacks 内部通知也走同一入口。默认每次调用进入原生历史，history=false 可跳过，fast-event 回调调度到主循环。消息与通知共用原生 pager，`<leader>Nl/Nh/Nd` 在 keymaps.lua 注册，Nd 清当前消息但不删历史。`lsp.lua` 将 LspProgress begin/report/end 合并为每个 client 一条原生 progress 消息，100ms 内的更新合并；并行 token 全部结束后才显示完成，不过滤服务的警告/错误通知；hover/签名帮助保持原生 Treesitter 高亮。ui2 仍为 experimental，试用回退需同时停用 ui2 与进度桥接并恢复 Noice。
 
 Ctrl-Z 在 normal/insert/visual/select/operator/cmdline/terminal 模式统一 Nop，保留给 tmux 前缀；不要恢复 Neovim 的 Ctrl-Z 挂起行为。原生 Q/gQ/zq 与 ]C/[C 不重映射；`<leader>um` 用 nvim.multicursor namespace API 清除光标，Ctrl-L 保留 tmux 导航；`<leader>uf` 非递归转发原生 q=，q 保留智能关闭。Treesitter Enter/Backspace 使用原生 child/parent 选区 API，不再维护手写节点历史；quickfix/cmdwin 与 ui2 消息分页的 Enter 必须放行。
 

@@ -54,7 +54,7 @@ return {
                     },
                 },
                 menu = {
-                    -- 与 winborder=rounded 的浮窗风格统一
+                    -- 独立保留补全菜单边框，避免与编辑内容混淆
                     border = "rounded",
                     draw = {
                         -- 加一列展示补全项类型（函数/变量/片段…），比纯文字列表好扫

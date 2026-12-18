@@ -161,8 +161,8 @@ vim.opt.undofile = true            -- 持久化撤销记录（关掉重开还能
 vim.opt.signcolumn = "yes"           -- 保留 sign 列宽度；具体排布由 snacks.statuscolumn 接管
                                      -- （git 标记在行号右侧，这一列留给 TODO 图标和书签）
 
--- 全局浮窗边框：一处设置，LSP 悬浮/诊断浮窗/:Lazy/:Mason 等所有浮窗统一圆角
-vim.opt.winborder = "rounded"
+-- ui2 消息窗继承全局边框；插件显式配置的边框不受影响。
+vim.opt.winborder = "none"
 
 -- 诊断显示：只在光标所在行用 virtual_lines 展开——另起一行、用 └── 箭头精确指到出错的列，
 -- 比行尾 virtual_text 好定位（实测超长消息在窗口右边缘仍会截断，完整内容看 gh 或 trouble）。
@@ -185,7 +185,9 @@ vim.opt.laststatus = 3
 vim.opt.cmdheight = 0
 vim.opt.messagesopt:append({ "maxheight:50", "pager:<CR>", "timeout:2500" })
 local function enable_ui2()
-    require("vim._core.ui2").enable()
+    require("vim._core.ui2").enable({
+        msg = { targets = { default = "cmd", notification = "msg", progress = "msg" } },
+    })
 end
 if #vim.api.nvim_list_uis() > 0 then
     enable_ui2()
@@ -212,6 +214,7 @@ vim.notify = function(message, level, opts)
     local function display()
         return vim.api.nvim_echo(chunks, history, {
             id = id,
+            kind = "notification",
             err = level == vim.log.levels.ERROR,
         })
     end
@@ -234,7 +237,7 @@ vim.opt.timeoutlen = 300           -- 按键序列等待时间（如 <leader>ff 
 
 -- 补全菜单
 vim.opt.pumheight = 10             -- 补全弹窗最多显示 10 行
-vim.opt.pumborder = "rounded"      -- 补全弹窗圆角边框，与 winborder 的浮窗风格统一
+vim.opt.pumborder = "rounded"      -- 补全菜单独立保留边框，不继承无框浮窗默认值
 vim.opt.pummaxwidth = 60           -- 限制弹窗最大宽度，避免超长补全项（如 C++ 模板签名）撑满屏幕
 vim.opt.completeopt = {            -- 补全行为
     "menuone",                     --   即使只有 1 个匹配也显示菜单

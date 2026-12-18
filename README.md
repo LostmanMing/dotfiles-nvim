@@ -132,7 +132,7 @@ nvim/
 | [trouble.nvim](https://github.com/folke/trouble.nvim) | 诊断列表面板 | `<leader>xx` |
 | [toggleterm.nvim](https://github.com/akinsho/toggleterm.nvim) | 内嵌终端，多方向多实例 | `<leader>tt/tf/th/tv` |
 | [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator) | nvim ↔ tmux 面板无缝导航 | `Ctrl+hjkl` |
-| Neovim ui2 | 原生底部命令行、消息历史与长消息 pager；LSP 进度转为原生 progress 消息 | `<leader>N*` |
+| Neovim ui2 | 原生命令行/历史 pager；通知与 LSP 进度显示在右下角消息窗 | `<leader>N*` |
 | [noice.nvim](https://github.com/folke/noice.nvim) | 已停用，保留 spec 供 ui2 试用回退 | — |
 | [snacks.nvim](https://github.com/folke/snacks.nvim) | 启动页（EVA 初号机图案）、缩进线、大文件降级、引用高亮、statuscolumn（git 标记移到行号右侧）；notifier 已停用 | `]]/[[`, `<leader>ci` |
 | [todo-comments.nvim](https://github.com/folke/todo-comments.nvim) | TODO/FIX/HACK 等注释关键词高亮与检索 | `]t/[t`, `<leader>xt/ft` |
@@ -312,7 +312,7 @@ nvim/
 
 ### 通知 / 消息（ui2 试用）
 
-编辑器消息、通知与命令行统一由原生 `vim._core.ui2` 呈现，Snacks notifier 已停用。`vim.notify` 保留标题前缀、警告/错误高亮及 `id`/`replace` 更新当前消息；默认每次调用进入原生历史，`history=false` 可不记历史，fast-event 回调会调度到主循环。Snacks 内部通知也沿用该入口。
+编辑器消息、通知与命令行统一由原生 `vim._core.ui2` 呈现，Snacks notifier 已停用。通知通过 `notification` kind 显示在原生无边框的右下角消息窗，LSP 进度也走该窗口；普通命令输出、命令行与历史 pager 保持原位置。`vim.notify` 保留标题前缀、警告/错误高亮及 `id`/`replace` 更新当前消息；默认每次调用进入原生历史，`history=false` 可不记历史，fast-event 回调会调度到主循环。Snacks 内部通知也沿用该入口。
 
 底部命令行按需显示；长消息显示 `[+x]`，用 `g<` 或命令后 Enter 打开 pager，pager 内 `q` 关闭。模块仍为 experimental，Blink、Snacks Input/Picker 保持不变。
 
@@ -322,7 +322,7 @@ nvim/
 | `<leader>Nh` | 打开原生消息与通知历史 |
 | `<leader>Nd` | 清除当前消息与通知，保留历史 |
 
-LSP begin/report/end 通知按 client/token 更新原生 progress 消息，不额外引入进度插件。自动保存继续静默；手动 write 等原生消息不再经过 Noice 的按内容过滤。
+LSP begin/report/end 按服务合并为一条原生 progress 消息，100ms 内的突发更新合并；并行任务全部结束后才显示完成，警告/错误通知仍正常显示，不额外引入进度插件。自动保存继续静默；手动 write 等原生消息不再经过 Noice 的按内容过滤。
 
 回退 ui2 试用时，停用 `options.lua` 的 ui2 启用块与 `lsp.lua` 的进度桥接，并恢复 `noice.lua` 的 enabled；不要同时让两套 UI 接管消息。
 
