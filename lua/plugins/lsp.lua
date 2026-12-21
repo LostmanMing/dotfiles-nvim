@@ -89,7 +89,7 @@ return {
                         if current.timer ~= timer then return end
                         current.timer = nil
                         if not current.scheduled then render_progress(id, current) end
-                    end, math.min(500, math.max(1, math.floor(timeout / 2))))
+                    end, math.min(100, math.max(1, math.floor(timeout / 2))))
                     current.timer = timer
                 end
             end
