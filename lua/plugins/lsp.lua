@@ -43,8 +43,56 @@ return {
                 ensure_installed = servers,
             })
 
-            -- 每个服务共用一条进度，合并突发更新；并行任务未结束时不显示整体完成。
+            -- ui2 会按 timeout 移除运行中的进度；动画保活同一 ID，不推测服务未报告的百分比。
             local progress = {}
+            local function render_progress(id, current)
+                if progress[id] ~= current then return end
+                if current.timer then
+                    if not current.timer:is_closing() then
+                        current.timer:stop()
+                        current.timer:close()
+                    end
+                    current.timer = nil
+                end
+                local active = vim.lsp.get_client_by_id(id)
+                if not active then
+                    progress[id] = nil
+                    return
+                end
+                local complete = next(current.tokens) == nil
+                local latest = current.tokens[current.latest] or current.completed
+                local message = latest.title or active.name
+                if latest.message then
+                    message = message .. ": " .. latest.message
+                elseif complete then
+                    message = message .. ": 完成"
+                end
+                if not complete then
+                    local frames = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
+                    current.frame = (current.frame or 0) % #frames + 1
+                    message = message .. " " .. frames[current.frame]
+                end
+                vim.api.nvim_echo({ { message } }, false, {
+                    kind = "progress",
+                    id = ("lsp_%d"):format(id),
+                    title = active.name,
+                    source = active.name,
+                    status = complete and "success" or "running",
+                    percent = complete and 100 or latest.percentage,
+                })
+                if complete then
+                    progress[id] = nil
+                else
+                    local timeout = tonumber(vim.opt.messagesopt:get().timeout) or 2500
+                    local timer
+                    timer = vim.defer_fn(function()
+                        if current.timer ~= timer then return end
+                        current.timer = nil
+                        if not current.scheduled then render_progress(id, current) end
+                    end, math.min(500, math.max(1, math.floor(timeout / 2))))
+                    current.timer = timer
+                end
+            end
             vim.api.nvim_create_autocmd("LspProgress", {
                 group = vim.api.nvim_create_augroup("LspProgressMessages", { clear = true }),
                 callback = function(args)
@@ -54,34 +102,24 @@ return {
                     if not client then return end
                     local current = progress[client.id] or { tokens = {} }
                     progress[client.id] = current
-                    current.tokens[args.data.params.token] = value.kind ~= "end" and true or nil
-                    current.value = value
+                    local token = args.data.params.token
+                    local latest = current.tokens[token] or {}
+                    if value.kind == "end" then
+                        current.completed = { title = value.title or latest.title, message = value.message }
+                        current.tokens[token] = nil
+                        if current.latest == token then current.latest = next(current.tokens) end
+                    else
+                        for _, key in ipairs({ "title", "message", "percentage" }) do
+                            if value[key] ~= nil then latest[key] = value[key] end
+                        end
+                        current.tokens[token] = latest
+                        current.latest = token
+                    end
                     if current.scheduled then return end
                     current.scheduled = true
                     vim.defer_fn(function()
                         current.scheduled = false
-                        local active = vim.lsp.get_client_by_id(client.id)
-                        if not active then
-                            progress[client.id] = nil
-                            return
-                        end
-                        local latest = current.value
-                        local complete = next(current.tokens) == nil
-                        local message = latest.title or active.name
-                        if latest.message then
-                            message = message .. ": " .. latest.message
-                        elseif complete then
-                            message = message .. ": 完成"
-                        end
-                        vim.api.nvim_echo({ { message } }, false, {
-                            kind = "progress",
-                            id = ("lsp_%d"):format(active.id),
-                            title = active.name,
-                            source = active.name,
-                            status = complete and "success" or "running",
-                            percent = complete and 100 or (latest.kind ~= "end" and latest.percentage or nil),
-                        })
-                        if complete then progress[client.id] = nil end
+                        render_progress(client.id, current)
                     end, 100)
                 end,
             })
