@@ -312,7 +312,7 @@ nvim/
 
 ### 通知 / 消息（ui2 试用）
 
-编辑器消息、通知与命令行统一由原生 `vim._core.ui2` 呈现，Snacks notifier 已停用。通知通过 `notification` kind 显示在原生无边框的右下角消息窗，LSP 进度也走该窗口；普通命令输出、命令行与历史 pager 保持原位置。`vim.notify` 保留标题前缀、警告/错误高亮及 `id`/`replace` 更新当前消息；默认每次调用进入原生历史，`history=false` 可不记历史，fast-event 回调会调度到主循环。Snacks 内部通知也沿用该入口。
+编辑器消息、通知与命令行统一由原生 `vim._core.ui2` 呈现，Snacks notifier 已停用。通知通过 `notification` kind 显示在原生无边框的右下角消息窗，LSP 进度也走该窗口；普通命令输出、命令行与历史 pager 保持原位置。`vim.notify` 保留标题前缀、警告/错误高亮及 `id`/`replace` 更新当前消息；默认每次调用进入原生历史，`history=false` 可不记历史，fast-event 回调会调度到主循环。Snacks 内部通知也沿用该入口。Treesitter 安装日志与 Blink 内部通知的直接 `nvim_echo` 调用由配置层按调用模块标记为 `notification`，保留原始高亮、历史与消息选项；显式 `:TSLog`、普通命令和交互提示仍留在原位置，不按消息文字前缀判断来源。
 
 底部命令行按需显示；长消息显示 `[+x]`，用 `g<` 或命令后 Enter 打开 pager，pager 内 `q` 关闭。模块仍为 experimental，Blink、Snacks Input/Picker 保持不变。
 

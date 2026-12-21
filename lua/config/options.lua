@@ -199,6 +199,18 @@ else
     })
 end
 
+-- 插件绕过 vim.notify；只标记其日志模块的历史消息，显式 TSLog 和普通 echo 不变。
+local native_echo = vim.api.nvim_echo
+vim.api.nvim_echo = function(chunks, history, opts)
+    if history and (not opts.kind or opts.kind == "") then
+        local source = debug.getinfo(2, "S").source
+        if source:match("/nvim%-treesitter/log%.lua$") or source:match("/blink/cmp/lib/utils%.lua$") then
+            opts = vim.tbl_extend("force", opts, { kind = "notification" })
+        end
+    end
+    return native_echo(chunks, history, opts)
+end
+
 -- 通知走原生消息通道，标题显式写入文本，ID 用于更新当前消息。
 vim.notify = function(message, level, opts)
     opts = opts or {}
