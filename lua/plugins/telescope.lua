@@ -1,7 +1,8 @@
 return {
     {
         "nvim-telescope/telescope.nvim",
-        commit = "5255aa27c422de944791318024167ad5d40aad20",
+        -- 上游修复文件结果重排的逐条 yield，同时修复预览 MIME 检查的 shell 插值。
+        commit = "1e1bab730218eaf97fce743be3f56e51075928ac",
         cmd = "Telescope",
         dependencies = {
             "nvim-lua/plenary.nvim",
@@ -24,16 +25,17 @@ return {
             defaults = {
                 path_display = { "truncate" },
                 initial_mode = "normal",
-                -- hidden=true 时排除 .git/ 内容（.git 不在 gitignore 里）
-                file_ignore_patterns = { "^%.git/" },
             },
+            -- 排除规则放到 rg，避免结果进入 Lua 主循环后才过滤。
             pickers = {
                 find_files = {
                     hidden = true,
+                    -- 非 Git 目录也遵守 .gitignore；不硬编码排除真实源码目录。
+                    find_command = { "rg", "--files", "--color", "never", "--glob", "!**/.git/**", "--no-require-git" },
                 },
                 live_grep = {
-                    -- 与 find_files 一致：搜隐藏文件但跳过 .git/
-                    additional_args = { "--hidden", "--glob", "!**/.git/*" },
+                    -- 与 find_files 一致：搜隐藏文件但跳过 .git/，保留项目 ignore 规则。
+                    additional_args = { "--hidden", "--glob", "!**/.git/**", "--no-require-git" },
                 },
             },
         },

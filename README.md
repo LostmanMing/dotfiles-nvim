@@ -245,6 +245,8 @@ nvim/
 | `<leader>fh` | 帮助文档 |
 | `<leader>fo` | 恢复上次搜索 |
 
+文件和内容搜索继续使用 Telescope + ripgrep，保留原生 fzf 排序与预览。Telescope 固定版本包含上游 [文件结果重排调度修复](https://github.com/nvim-telescope/telescope.nvim/commit/40aedd8a68c78a656a10a8d62d80c54af59420fb)，不在配置层重写 finder；该修复针对 `ff` 输入筛选，不保证首次枚举或 `fg` 同幅度提速。`.git` 内容由 `rg` 提前排除，Git/非 Git 目录都遵守 `.gitignore`；构建产物等按项目 ignore 规则处理，不全局隐藏源码目录。
+
 ### LSP / 代码
 
 | Key | Action |

@@ -67,6 +67,8 @@ Python 调试使用当前 `python3` 环境中的 debugpy；C/C++ 与 Python→C+
 2. **让 telescope 一律带 `--no-require-git`** —— 要改**两处**，`find_files` 和 `live_grep` 走的是不同参数：`defaults.vimgrep_arguments`（live_grep / grep_string 用）和 `pickers.find_files.find_command`
 3. **`git init` 那个目录** —— 如果它本来就该是仓库
 
+当前 `telescope.lua` 已为 `find_files` 与 `live_grep` 设置 `--no-require-git` 和 `!**/.git/**`，项目 `.gitignore` 在非 Git 目录也生效；不在 Lua `file_ignore_patterns` 中逐条过滤，不硬编码排除 build/vendor 等可能包含真实源码的目录。Telescope 固定到 `1e1bab7`，包含上游 `40aedd8` 的 oneshot replay 批次 yield 修复；该修复针对 ff 输入重排，不修复首次枚举或 fg，不再在配置层 monkey-patch finder。性能对照使用维护入口的 search-benchmark 与 --telescope-source；search 场景覆盖 Git/非 Git ignore、隐藏文件、取消和打开文件。
+
 注意 `hidden = true` / `--hidden` 只放开隐藏文件，**不影响** gitignore 过滤，别混淆。另外 `oldfiles`（`<leader>fr`）和 `buffers`（`<leader>fb`）取的是 vim 自己的列表、根本不经过 rg，永远不受 `.gitignore` 约束。
 
 ### buffer 按 tab 隔离（scope.nvim）
