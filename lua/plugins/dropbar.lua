@@ -33,6 +33,9 @@ return {
                     return vim.api.nvim_buf_get_name(buf) ~= ""
                 end,
             },
+            sources = {
+                path = { max_depth = 2 }, -- 顶部只显示最近两级路径，更多空间留给符号层级。
+            },
             icons = {
                 ui = { bar = { separator = "  " } },   -- 层级分隔符换成右尖角，和 lualine 同一套字形
             },

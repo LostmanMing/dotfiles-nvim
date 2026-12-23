@@ -159,6 +159,10 @@ nvim/
 
 `autoread` 使用 Neovim 0.13 原生文件监听，不再注册 AutoReload/checktime 轮询；未修改 buffer 自动重载，本地已有未保存修改时仍使用原生确认流程选择保留或重载。
 
+### 代码折叠
+
+Treesitter 提供折叠范围，折叠计算默认启用，但 `foldlevel=99` / `foldlevelstart=99` 让打开的文件保持全部展开。光标在多行函数、循环等可折叠结构内时，`za` 切换折叠，`zc` 折叠、`zo` 展开，`zM` 全部折叠、`zR` 全部展开。空白行、单行结构、缺少 parser/folds query 或大文件降级后的 buffer 可能没有折叠，原生 `E490` 提示仍保留。
+
 ### 原生多光标
 
 | Key | Action |
@@ -182,7 +186,7 @@ nvim/
 
 | Key | Action |
 |-----|--------|
-| `<leader>T` | 切换主题（Telescope 选择器：移动即实时预览、`⏎` 采纳、`Esc` 还原） |
+| `<leader>T` | 切换主题（Telescope 选择器：`⏎` 应用并保存、`Esc` 取消，不实时预览） |
 
 默认 OneDark；可选主题集见 `lua/plugins/themes.lua`（tokyonight / catppuccin / kanagawa / gruvbox，lazy 加载，加主题就在那加一行）。选择会持久化（`stdpath("state")/theme`），重启自动还原。切换后自定义高亮（git 分档、bufferline、粘性上下文等）自动重注册，`bg_main` / `bg_raised` 两个表面色跟随当前主题重派生，`grey_sep` 等中性色固定。
 
@@ -232,6 +236,8 @@ nvim/
 | `L` | 下一个文件 buffer（只在当前 tab 内循环，跳过目录/工具 buffer） |
 | `q` | 关闭当前 buffer（智能关闭） |
 
+`q` 与关闭 tab 都会先保存文件；任何写盘失败都会提示并取消关闭，未命名或特殊 buffer 的未保存内容由原生退出检查保护。底部状态栏只显示文件名，路径在面包屑中保留最近两级；diff 使用 `+/~/-`，诊断使用 `E/W/I/H`，不只依赖颜色。
+
 ### 文件查找 (Telescope)
 
 | Key | Action |
@@ -252,6 +258,7 @@ nvim/
 | Key | Action |
 |-----|--------|
 | `gd` | 跳转到定义 (Telescope，单处直跳) |
+| `gD` | 按窗口形状智能分屏查看定义，按 LSP client 编码构造请求 |
 | `grd` | 跳转到声明 (原生，无 Telescope picker) |
 | `grt` | 跳转到类型定义 (Telescope) |
 | `gri` | 跳转到实现 (Telescope) |
@@ -267,10 +274,12 @@ nvim/
 | `<leader>ct` | 切换色值圆点（LSP documentColor，0.12 内置） |
 | `<leader>cc` | 切换粘性上下文（顶部钉住函数签名） |
 | `<leader>cb` | 面包屑交互选择（在层级间跳转） |
-| `[C` | 跳到当前上下文起始行 |
+| `<leader>cx` | 跳到当前上下文起始行，保留原生 `[C` 多光标导航 |
 | `]]` / `[[` | 下一处 / 上一处引用（同一符号） |
 | `[d` / `]d` | 上一个 / 下一个诊断 |
 | `<leader>xx` | Trouble 诊断面板 |
+
+clangd 保留后台索引与磁盘缓存，由原生查找 `compile_commands.json`；不再全局强制 `build/`。启动时解析实际可执行文件路径（Mason 优先），worker 为可用 CPU 的一半，至少 1、最多 8；项目例外用 `.clangd` 配置，不全局关闭索引。
 
 ### Git
 

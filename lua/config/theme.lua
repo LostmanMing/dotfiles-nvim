@@ -23,7 +23,7 @@ M.palette = {
     git_unstaged = "#81B88B",       -- 未暂存新增 / 未跟踪
     git_staged_add = "#6A9955",     -- staged 新增
     git_staged_change = "#8A6A28",  -- staged 修改
-    git_staged_delete = "#632F32",  -- staged 删除
+    git_staged_delete = "#A65D62",  -- staged 删除：暗背景上仍可辨识，低于未暂存标记的亮度
     -- 中性灰（固定；#5c6370 是经典 OneDark 注释灰，比 onedarkpro 的 Comment #7f848e 略深，
     -- 是手工挑过的"分隔符/行号"观感，不随主题派生）
     grey_sep    = "#5c6370",

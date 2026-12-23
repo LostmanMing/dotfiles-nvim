@@ -130,10 +130,10 @@ vim.keymap.set("n", "<leader>ut", function() require("config.undotree").toggle()
     { desc = "UndoTree" })
 
 -- ==========================================
--- 主题切换：<leader>T（Telescope 实时预览；选择持久化，见 config/theme.lua）
+-- 主题切换：<leader>T（Telescope 选择后应用；选择持久化，见 config/theme.lua）
 -- ==========================================
 vim.keymap.set("n", "<leader>T", function() require("config.theme").pick() end,
-    { desc = "主题切换（实时预览）" })
+    { desc = "主题切换（选择后应用）" })
 
 -- 编辑器消息与通知共用原生 pager。
 vim.keymap.set("n", "<leader>Nl", "<cmd>1messages<CR>", { desc = "最近一条消息" })

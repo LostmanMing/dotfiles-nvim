@@ -8,7 +8,7 @@ return {
         keys = {
             { "<leader>cc", "<cmd>TSContext toggle<CR>", desc = "切换粘性上下文" },
             -- 跳到当前上下文的起始行（比如从函数体中间跳回函数签名）
-            { "[C", function() require("treesitter-context").go_to_context() end, desc = "跳到上下文起始行" },
+            { "<leader>cx", function() require("treesitter-context").go_to_context() end, desc = "跳到上下文起始行" },
         },
         opts = {
             max_lines = 3,              -- 最多钉 3 行：再多会吃掉正文空间

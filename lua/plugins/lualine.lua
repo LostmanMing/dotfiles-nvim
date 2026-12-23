@@ -23,16 +23,16 @@ return {
                     -- 覆盖成别的私有区码点在部分字体里没有对应字形，会显示成空白
                     { "branch", color = { fg = theme.palette.eva_green, bold = true } },  -- 初号机装甲绿（与 starship 分支色一致）
                     -- diff 数据由 gitsigns 提供（lualine 自动读取）
-                    { "diff", symbols = { added = " ", modified = " ", removed = " " } },
+                    { "diff", symbols = { added = "+", modified = "~", removed = "-" } },
                 },
                 lualine_c = {
-                    -- path=1：显示相对路径，重名文件也能区分
-                    { "filename", path = 1, symbols = { modified = " ●", readonly = " ", unnamed = "[No Name]" } },
+                    -- 路径留给每个窗口的面包屑，状态栏只保留文件名与读写状态。
+                    { "filename", path = 0, symbols = { modified = " ●", readonly = " RO", unnamed = "[No Name]" } },
                 },
                 lualine_x = {
                     {
                         "diagnostics",
-                        symbols = { error = " ", warn = " ", info = " ", hint = " " },
+                        symbols = { error = "E:", warn = "W:", info = "I:", hint = "H:" },
                     },
                     -- 当前 buffer 已附着的 LSP 名称
                     {

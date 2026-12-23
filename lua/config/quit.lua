@@ -11,15 +11,24 @@ local function is_tree_buf(buf)
     return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].filetype == "neo-tree"
 end
 
--- 全退前把所有可写且已修改的 buffer 写盘，避免 qa! 静默丢掉隐藏 buffer 的改动
+local function save_file(buf)
+    if not vim.api.nvim_buf_is_loaded(buf) or not vim.bo[buf].modified
+        or not require("config.util").is_file_buf(buf) then return true end
+    local ok, err = pcall(vim.api.nvim_buf_call, buf, function() vim.cmd("silent write") end)
+    if not ok then
+        local reason = tostring(err):match("Vim%([^)]*%):(E%d+:[^\n]*)") or tostring(err):match("^[^\n]*")
+        vim.notify(("保存失败，已取消关闭: %s\n%s"):format(vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":~:."), reason),
+            vim.log.levels.ERROR, { title = "Quit", id = "quit_save_failed" })
+    end
+    return ok
+end
+
+-- 未命名或特殊 buffer 的未保存内容仍交给原生 qa 检查，不能强制丢弃。
 local function save_all_and_quit()
     for _, b in ipairs(vim.api.nvim_list_bufs()) do
-        if vim.api.nvim_buf_is_loaded(b) and vim.bo[b].modified
-            and require("config.util").is_writable_file_buf(b) then
-            vim.api.nvim_buf_call(b, function() pcall(vim.cmd, "silent write") end)
-        end
+        if not save_file(b) then return end
     end
-    vim.cmd("qa!")
+    vim.cmd("qa")
 end
 
 -- 关 tab 前先把这个 tab 里改过的 buffer 写盘，然后关。
@@ -28,14 +37,11 @@ end
 -- 连 <leader>fB 都搜不到（文件本身在磁盘上，重新 <leader>ff 打开即可，不算丢）。
 -- options.lua 的 AutoSave 事件实际已经覆盖了绝大多数情况，这里再写一遍纯粹是给
 -- "关掉就够不着了"这条不可逆路径兜底，
--- 和 save_all_and_quit 在 qa! 前兜一遍是同一个理由。
+-- 和 save_all_and_quit 在 qa 前兜一遍是同一个理由。
 -- 在 scope.nvim 下 buflisted 就等于「属于当前 tab」，所以直接扫 buflisted 即可。
 function M.save_tab_and_close()
     for _, b in ipairs(vim.api.nvim_list_bufs()) do
-        if vim.bo[b].buflisted and vim.api.nvim_buf_is_loaded(b) and vim.bo[b].modified
-            and require("config.util").is_writable_file_buf(b) then
-            vim.api.nvim_buf_call(b, function() pcall(vim.cmd, "silent write") end)
-        end
+        if (vim.bo[b].buflisted or b == vim.api.nvim_get_current_buf()) and not save_file(b) then return end
     end
     vim.cmd("tabclose")
 end
@@ -100,10 +106,10 @@ function M.smart_close()
         if closed > 0 then return end
     end
 
-    -- 浮窗：关浮窗（pcall 防御 buffer modified 报错）
+    -- 可编辑浮窗同样保留未保存内容，不用 close! 绕过原生检查。
     if is_floating(0) then
-        local ok = pcall(vim.cmd, "close")
-        if not ok then pcall(vim.cmd, "close!") end
+        local ok, err = pcall(vim.cmd, "close")
+        if not ok then vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Quit" }) end
         return
     end
 
@@ -126,10 +132,7 @@ function M.smart_close()
         end
     end
 
-    -- 自动保存（可写的、有文件名的普通 buffer）
-    if require("config.util").is_writable_file_buf() then
-        pcall(vim.cmd, "silent write")
-    end
+    if not save_file(vim.api.nvim_get_current_buf()) then return end
 
     if non_tree_wins > 1 then
         vim.cmd("hide")             -- 关当前 split，留 buffer

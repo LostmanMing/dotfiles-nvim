@@ -262,9 +262,10 @@ vim.opt.termguicolors = true       -- 启用 24-bit 真彩色（装 colorscheme 
 -- 文件末尾换行
 vim.opt.fixendofline = false       -- 保存时不自动在文件末尾补换行符
 
--- 折叠：默认全部展开（treesitter 提供折叠表达式，按需手动折）
-vim.opt.foldenable = false
+-- 启用折叠计算但默认全部展开；禁用 foldenable 会让首次 za 前没有可用折叠。
+vim.opt.foldenable = true
 vim.opt.foldlevel = 99
+vim.opt.foldlevelstart = 99
 
 -- CmdAtom 在多光标聚合编辑结束后保存，避免 InsertLeave 写盘切出额外撤销步。
 -- 成功保持静默（silent 挡掉 "xxL, xxB" 噪音）；失败才提示——且不能带 silent!，

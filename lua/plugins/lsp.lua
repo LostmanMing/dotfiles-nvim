@@ -129,8 +129,11 @@ return {
             -- 其它多结果跳转仍走 Telescope（带预览列表），与 grr 引用界面一致。
             -- grd 声明保持原生：Telescope 没有 lsp_declarations picker，且声明几乎只有一处。
             local function goto_definition(open_cmd)
-                local params = vim.lsp.util.make_position_params(0, nil)
-                vim.lsp.buf_request_all(0, "textDocument/definition", params, function(results)
+                local win = vim.api.nvim_get_current_win()
+                local buf = vim.api.nvim_get_current_buf()
+                vim.lsp.buf_request_all(buf, "textDocument/definition", function(client)
+                    return vim.lsp.util.make_position_params(win, client.offset_encoding)
+                end, function(results)
                     local location, offset_encoding
                     for client_id, response in pairs(results) do
                         local result = response.result
@@ -146,6 +149,8 @@ return {
                         vim.notify("未找到定义", vim.log.levels.INFO, { title = "LSP" })
                         return
                     end
+                    if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf then return end
+                    vim.api.nvim_set_current_win(win)
                     if open_cmd then
                         vim.cmd(open_cmd)
                     end
@@ -234,19 +239,18 @@ return {
                 capabilities = require("nvim-file-operations.config").default_capabilities(),
             })
 
-            -- clangd 自定义 cmd：在通用循环 enable 之前设置，循环会合并 on_attach
+            -- 留出交互任务的 CPU，最多八个 worker，避免大机器无限并发耗尽内存。
+            local clangd_workers = math.max(1, math.min(8, math.floor(vim.uv.available_parallelism() / 2)))
             vim.lsp.config("clangd", {
                 cmd = {
-                    "clangd",
+                    vim.fn.exepath("clangd"),
                     "--background-index",
                     "--pch-storage=memory",
                     "--completion-style=detailed",
                     "--limit-results=20",
                     "--header-insertion=never",
                     "--query-driver=/usr/bin/c++,/usr/bin/g++,/usr/bin/gcc",
-                    -- 优先在项目 build/ 找 compile_commands.json；没有时仍会向上逐级搜索
-                    "--compile-commands-dir=build",
-                    "-j=4",
+                    "-j=" .. clangd_workers,
                 },
             })
 
