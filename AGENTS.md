@@ -24,6 +24,7 @@
 | ripgrep | Telescope **必需** | `live_grep`/`grep_string` 只用 rg；`find_files` 的命令选择也是 rg 优先（`__files.lua` 里 `rg → fd → fdfind → find`）。没装会降级到 `find`，那就完全不认 `.gitignore` |
 | fd | 仅 rg 不可用时的降级备选 | **rg 在的话一次都不会被调用**，别当成提速手段。Debian/Ubuntu 包名是 `fd-find`、二进制却叫 `fdfind`，而 telescope 先查 `fd` 再查 `fdfind`，所以只会命中后一个分支 |
 | clangd | C/C++ LSP | mason 自动装插件，但 clangd 二进制需系统提供 |
+| Universal Ctags（JSON 输出） | gd 无 LSP 定义时的符号候选兜底 | macOS: `brew install universal-ctags`；Debian/Ubuntu: `apt install universal-ctags`；不是 macOS 系统 ctags |
 | debugpy | Python DAP adapter | `nvim-dap-python` 使用系统 `python3` 中的模块；安装命令见下 |
 | lldb-vscode | C/C++ DAP adapter | Ubuntu 22.04 由 `lldb-14` 提供，二进制通常是 `lldb-vscode-14` |
 | tree-sitter-cli >= 0.26.1 | parser 编译器 | **用系统包管理器装，不要用 npm**（treesitter main 分支的明确要求） |
@@ -126,6 +127,8 @@ blink.cmp 在用（`lua/plugins/blink.lua`），保持 1.* 与现有 Tab/C-j/C-k
 ### 原生 ui2 与多光标
 
 `options.lua` 启用 `vim._core.ui2`，`noice.lua` 的 spec 保留但 disabled，不能重复接管消息与命令行。通知通过 options.lua 的 vim.notify 适配，以 notification kind 进入 nvim_echo/ui2 的无边框右下角 msg 窗口，progress 也路由到 msg；default 保持 cmd，不改变命令行与 pager 位置。保留标题前缀、警告/错误高亮及 id/replace 更新当前消息；Snacks notifier 停用，Snacks 内部通知也走同一入口。Treesitter 日志和 Blink 通知模块的直接 nvim_echo 由 options.lua 按调用来源补 notification kind，仅处理 history=true 且未声明 kind 的消息；保留 chunks/opts/返回 ID，显式 TSLog、普通 echo 与交互提示不变，不按内容前缀路由。默认每次调用进入原生历史，history=false 可跳过，fast-event 回调调度到主循环。消息与通知共用原生 pager，`<leader>Nl/Nh/Nd` 在 keymaps.lua 注册，Nd 清当前消息但不删历史。`lsp.lua` 将 LspProgress begin/report/end 合并为每个 client 一条原生 progress 消息，100ms 内的更新合并；每个 token 保留已报告的标题/百分比，运行时每 100ms 更新动画保活，不推测百分比。并行 token 全部结束后停止刷新并显示完成，不过滤服务的警告/错误通知；hover/签名帮助保持原生 Treesitter 高亮。ui2 仍为 experimental，试用回退需同时停用 ui2 与进度桥接并恢复 Noice。
+
+`gd` 通过 config/definition.lua 优先请求 LSP（有 clangd 时优先它），初始化等待上限约 1.5 秒。无语义结果才后台运行 rg 和 Universal Ctags，候选必须标注非语义并由用户确认；不能自动执行项目构建、把 ctags 候选冒充语义定义或修改项目 tags 文件。使用 --options=NONE 禁用项目/用户 Ctags 配置，所有路径经 argv/stdin 传递。索引按项目缓存于 stdpath(cache)/ctags，五分钟过期，BufWritePost 标记重建；重复请求共享进行中的索引任务，光标/窗口变化后不再跳转。维护入口 definitions 场景覆盖真实 gd、LSP 优先、候选、取消、缓存和无结果。
 
 `gD` 使用 buf_request_all 的 per-client params 回调，必须传 client.offset_encoding，并在响应后确认来源窗口仍显示原 buffer。Treesitter Context 起始行跳转为 `<leader>cx`，不能覆盖 `[C`。clangd 解析 Mason/PATH 中的实际可执行文件，原生查找编译数据库；worker 为 available_parallelism()/2 的下取整，限定 1–8，不全局关闭背景索引。Lualine 只显示文件名，diff/诊断保留文字符号；Dropbar 路径最多两级。
 

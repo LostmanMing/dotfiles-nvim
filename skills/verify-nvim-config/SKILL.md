@@ -16,7 +16,7 @@ NVIM_BIN="$HOME/.local/opt/nvim-0.13.0/bin/nvim" skills/verify-nvim-config/verif
 
 脚本支持 macOS 自带 Bash 3.2；`NVIM_BIN` 可选，用于验证尚未切换 PATH 的并行安装。升级前先准备隔离的配置、插件资源和 XDG data/state/cache 副本，再把对应 `XDG_*_HOME` 传给脚本；单独设一个空 data 目录会触发插件安装。脚本禁用 ShaDa 写入和 swap，但完整配置仍可能执行插件安装或自动保存。
 
-绿 = 语法和启动没问题。**但这不等于效果对**。集成根 dotfiles 时，交互验收统一调用 `python3 <DOTFILES_ROOT>/.agents/skills/env-setup/scripts/verify-runtime.py nvim --config <ROOT>`，可用 `--cases` 聚焦 parsers/lsp/hover/python-dap/notifications/plugin-notifications/lsp-progress/search/editing/theme/quit-safety/folds；脚本管理资源副本、真实按键、截图与清理，禁止临时手写驱动。新增覆盖要扩展该维护脚本；独立仓库缺少此入口时报告交互验收未完成，不以烟测替代。
+绿 = 语法和启动没问题。**但这不等于效果对**。集成根 dotfiles 时，交互验收统一调用 `python3 <DOTFILES_ROOT>/.agents/skills/env-setup/scripts/verify-runtime.py nvim --config <ROOT>`，可用 `--cases` 聚焦 parsers/lsp/hover/python-dap/notifications/plugin-notifications/lsp-progress/search/editing/theme/quit-safety/folds/definitions；脚本管理资源副本、真实按键、截图与清理，禁止临时手写驱动。新增覆盖要扩展该维护脚本；独立仓库缺少此入口时报告交互验收未完成，不以烟测替代。
 
 维护脚本的交互约束：
 

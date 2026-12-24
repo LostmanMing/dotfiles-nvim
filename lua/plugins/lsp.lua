@@ -125,7 +125,7 @@ return {
             })
 
             -- ─── LSP 按键（gr 系列对齐 archibate）───
-            -- gd 保持原来的 Telescope 定义跳转；gD 按当前窗口形状智能分屏查看定义。
+            -- gd 优先 LSP，无结果时由 Ctags 展示候选；gD 保持语义定义的智能分屏。
             -- 其它多结果跳转仍走 Telescope（带预览列表），与 grr 引用界面一致。
             -- grd 声明保持原生：Telescope 没有 lsp_declarations picker，且声明几乎只有一处。
             local function goto_definition(open_cmd)
@@ -158,7 +158,8 @@ return {
                 end)
             end
 
-            vim.keymap.set("n", "gd", "<cmd>Telescope lsp_definitions<CR>", { desc = "跳转到定义" })
+            vim.keymap.set("n", "gd", function() require("config.definition").goto_definition() end,
+                { desc = "LSP 定义优先，Ctags 候选兜底" })
             vim.keymap.set("n", "gD", function()
                 local width = vim.api.nvim_win_get_width(0)
                 local height = vim.api.nvim_win_get_height(0)

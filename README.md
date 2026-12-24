@@ -257,7 +257,7 @@ Treesitter 提供折叠范围，折叠计算默认启用，但 `foldlevel=99` / 
 
 | Key | Action |
 |-----|--------|
-| `gd` | 跳转到定义 (Telescope，单处直跳) |
+| `gd` | LSP 定义优先（C/C++ 优先 clangd），无结果时展示 Ctags 候选 |
 | `gD` | 按窗口形状智能分屏查看定义，按 LSP client 编码构造请求 |
 | `grd` | 跳转到声明 (原生，无 Telescope picker) |
 | `grt` | 跳转到类型定义 (Telescope) |
@@ -278,6 +278,10 @@ Treesitter 提供折叠范围，折叠计算默认启用，但 `foldlevel=99` / 
 | `]]` / `[[` | 下一处 / 上一处引用（同一符号） |
 | `[d` / `]d` | 上一个 / 下一个诊断 |
 | `<leader>xx` | Trouble 诊断面板 |
+
+`gd` 在 LSP 未初始化时最多等待约 1.5 秒；单个语义定义直接跳转，多个结果用 Telescope 选择。LSP 无结果或请求失败时，才后台生成 Universal Ctags 索引并展示明确标注为“非语义定义”的候选，单个候选也需要确认。`rg` 枚举项目文件并遵守 ignore 规则，Ctags 不读取项目 `.ctags` 配置，不执行构建；索引缓存到 `stdpath("cache")/ctags`，编辑器内保存文件后重建，外部变更最多约五分钟后刷新。等待期间移开光标或切换窗口会取消本次跳转，不抢焦点。
+
+Ctags 兜底需要 **Universal Ctags（支持 JSON 输出）**，不是 macOS 自带 ctags：macOS 用 `brew install universal-ctags`，Debian/Ubuntu 用 `apt install universal-ctags`。配置会检查 PATH 和 Homebrew 的常见安装位置，无需更改 Shell PATH；其他安装位置请将 Universal Ctags 放入 PATH。Ctags 只提供同名符号候选，模板、重载和宏仍以 clangd 的语义结果为准，准确的跨文件跳转仍应配置 `compile_commands.json`。
 
 clangd 保留后台索引与磁盘缓存，由原生查找 `compile_commands.json`；不再全局强制 `build/`。启动时解析实际可执行文件路径（Mason 优先），worker 为可用 CPU 的一半，至少 1、最多 8；项目例外用 `.clangd` 配置，不全局关闭索引。
 
